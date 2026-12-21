@@ -8,6 +8,8 @@ from fairness_report._metrics import (
     disparate_impact_ratio,
     selection_rate_gap,
     selection_rates,
+    tpr_gap,
+    true_positive_rates,
 )
 
 
@@ -77,4 +79,58 @@ def test_disparate_impact_ratio_three_groups():
     sensitive = np.array(["a"] * 4 + ["b"] * 4 + ["c"] * 5)
 
     assert disparate_impact_ratio(y_pred, sensitive) == pytest.approx(0.5)
+
+
+def test_tpr_hand_example():
+    y_true = np.array([1, 1, 0, 0, 1, 1, 1, 0])
+    y_pred = np.array([1, 0, 0, 1, 1, 1, 0, 0])
+    sensitive = np.array(["a"] * 4 + ["b"] * 4)
+
+    rates = true_positive_rates(y_true, y_pred, sensitive)
+    assert rates["a"] == pytest.approx(0.5)
+    assert rates["b"] == pytest.approx(2 / 3)
+    assert tpr_gap(y_true, y_pred, sensitive) == pytest.approx(1 / 6)
+
+
+def test_tpr_perfect_predictions():
+    y_true = np.array([1, 0, 1, 0, 1, 0])
+    y_pred = np.array([1, 0, 1, 0, 1, 0])
+    sensitive = np.array(["a", "a", "b", "b", "c", "c"])
+
+    rates = true_positive_rates(y_true, y_pred, sensitive)
+    assert rates == {"a": 1.0, "b": 1.0, "c": 1.0}
+    assert tpr_gap(y_true, y_pred, sensitive) == pytest.approx(0.0)
+
+
+def test_tpr_one_group_no_positives_two_groups():
+    # Group 'a' has 1/2 TPR; group 'b' has no actual positives -> TPR is nan, gap is nan
+    y_true = np.array([1, 1, 0, 0])
+    y_pred = np.array([1, 0, 1, 0])
+    sensitive = np.array(["a", "a", "b", "b"])
+
+    rates = true_positive_rates(y_true, y_pred, sensitive)
+    assert rates["a"] == pytest.approx(0.5)
+    assert math.isnan(rates["b"])
+    assert math.isnan(tpr_gap(y_true, y_pred, sensitive))
+
+
+def test_tpr_three_groups_one_no_positives():
+    # Group 'a': 1/1 = 1.0, Group 'b': 1/2 = 0.5, Group 'c': 0 positives -> nan
+    # Gap uses 'a' and 'b': 1.0 - 0.5 = 0.5
+    y_true = np.array([1, 0, 1, 1, 0, 0])
+    y_pred = np.array([1, 0, 1, 0, 1, 0])
+    sensitive = np.array(["a", "a", "b", "b", "c", "c"])
+
+    rates = true_positive_rates(y_true, y_pred, sensitive)
+    assert rates["a"] == pytest.approx(1.0)
+    assert rates["b"] == pytest.approx(0.5)
+    assert math.isnan(rates["c"])
+    assert tpr_gap(y_true, y_pred, sensitive) == pytest.approx(0.5)
+
+
+def test_gap_ignores_nan_and_all_nan_returns_nan():
+    assert _gap({"a": 0.2, "b": float("nan"), "c": 0.7}) == pytest.approx(0.5)
+    assert math.isnan(_gap({"a": float("nan"), "b": float("nan")}))
+    assert math.isnan(_gap({"a": 0.5, "b": float("nan")}))
+
 

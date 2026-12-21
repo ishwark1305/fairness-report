@@ -1,14 +1,70 @@
+import math
+
 import numpy as np
 
 
 def _gap(values: dict) -> float:
-    """Return the difference between the largest and smallest metric values."""
+    """Return the difference between the largest and smallest non-NaN metric values."""
     # Reject empty dictionaries because a range cannot be computed without values.
     if not values:
         raise ValueError("Cannot compute gap from an empty dictionary of group values.")
 
-    # Compute max minus min and return as a standard Python float.
-    return float(max(values.values()) - min(values.values()))
+    # Ignore NaN values because a NaN means that group's rate was undefined (e.g. zero
+    # denominator), so it should not poison the comparison among groups that do have data.
+    valid = [v for v in values.values() if not math.isnan(v)]
+
+    # Need at least two groups with defined rates to compute a meaningful gap.
+    if len(valid) < 2:
+        return float("nan")
+
+    # Compute max minus min across valid groups and return as a standard Python float.
+    return float(max(valid) - min(valid))
+
+
+def _rate_given(
+    event: np.ndarray,
+    condition: np.ndarray,
+    sensitive: np.ndarray,
+) -> dict:
+    """Compute P(event | condition) for each group in sorted order."""
+    rates = {}
+
+    # np.unique returns the distinct group labels in sorted order.
+    for group in np.unique(sensitive):
+        in_group = sensitive == group
+        # Count how many samples in this group satisfy the conditioning event.
+        cond_in_group = condition & in_group
+        denominator = int(cond_in_group.sum())
+
+        # Convert numpy scalar keys (e.g. np.str_) to plain Python values for clean dict keys.
+        key = group.item() if isinstance(group, np.generic) else group
+
+        # If the denominator is 0, the conditional rate is undefined, so store NaN.
+        if denominator == 0:
+            rates[key] = float("nan")
+        else:
+            numerator = int((event & cond_in_group).sum())
+            rates[key] = float(numerator / denominator)
+
+    return rates
+
+
+def true_positive_rates(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    sensitive: np.ndarray,
+) -> dict:
+    """Compute the true positive rate P(y_pred == 1 | y_true == 1) for each group."""
+    return _rate_given(y_pred == 1, y_true == 1, sensitive)
+
+
+def tpr_gap(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    sensitive: np.ndarray,
+) -> float:
+    """Return the difference between the highest and lowest group true positive rates."""
+    return _gap(true_positive_rates(y_true, y_pred, sensitive))
 
 
 def selection_rates(y_pred: np.ndarray, sensitive: np.ndarray) -> dict:
