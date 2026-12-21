@@ -8,6 +8,8 @@ from fairness_report._metrics import (
     disparate_impact_ratio,
     false_positive_rates,
     fpr_gap,
+    precision_gap,
+    precisions,
     selection_rate_gap,
     selection_rates,
     tpr_gap,
@@ -177,6 +179,51 @@ def test_fpr_one_group_no_negatives_two_groups():
     assert rates["a"] == pytest.approx(0.5)
     assert math.isnan(rates["b"])
     assert math.isnan(fpr_gap(y_true, y_pred, sensitive))
+
+
+def test_precision_hand_example():
+    y_true = np.array([1, 1, 0, 0, 1, 1, 1, 0])
+    y_pred = np.array([1, 0, 0, 1, 1, 1, 0, 0])
+    sensitive = np.array(["a"] * 4 + ["b"] * 4)
+
+    rates = precisions(y_true, y_pred, sensitive)
+    assert rates["a"] == pytest.approx(0.5)
+    assert rates["b"] == pytest.approx(1.0)
+    assert precision_gap(y_true, y_pred, sensitive) == pytest.approx(0.5)
+
+
+def test_precision_perfect_predictions():
+    y_true = np.array([1, 0, 1, 0, 1, 0])
+    y_pred = np.array([1, 0, 1, 0, 1, 0])
+    sensitive = np.array(["a", "a", "b", "b", "c", "c"])
+
+    rates = precisions(y_true, y_pred, sensitive)
+    assert rates == {"a": 1.0, "b": 1.0, "c": 1.0}
+    assert precision_gap(y_true, y_pred, sensitive) == pytest.approx(0.0)
+
+
+def test_precision_one_group_no_predicted_positives_two_groups():
+    # Group 'a' has 1/2 precision; group 'b' has no predicted positives -> nan, gap is nan
+    y_true = np.array([1, 0, 1, 0])
+    y_pred = np.array([1, 1, 0, 0])
+    sensitive = np.array(["a", "a", "b", "b"])
+
+    rates = precisions(y_true, y_pred, sensitive)
+    assert rates["a"] == pytest.approx(0.5)
+    assert math.isnan(rates["b"])
+    assert math.isnan(precision_gap(y_true, y_pred, sensitive))
+
+
+def test_precision_all_zero_predictions():
+    y_true = np.array([1, 0, 1, 0])
+    y_pred = np.array([0, 0, 0, 0])
+    sensitive = np.array(["a", "a", "b", "b"])
+
+    rates = precisions(y_true, y_pred, sensitive)
+    assert math.isnan(rates["a"])
+    assert math.isnan(rates["b"])
+    assert math.isnan(precision_gap(y_true, y_pred, sensitive))
+
 
 
 

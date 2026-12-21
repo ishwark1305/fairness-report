@@ -88,6 +88,27 @@ def fpr_gap(
     return _gap(false_positive_rates(y_true, y_pred, sensitive))
 
 
+def precisions(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    sensitive: np.ndarray,
+) -> dict:
+    """Compute the precision P(y_true == 1 | y_pred == 1) for each group."""
+    # Unlike TPR, which conditions on actual positives (y_true == 1), precision
+    # conditions on predicted positives (y_pred == 1): among everyone the model
+    # approved/flagged in a group, how many were truly positive.
+    return _rate_given(y_true == 1, y_pred == 1, sensitive)
+
+
+def precision_gap(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    sensitive: np.ndarray,
+) -> float:
+    """Return the difference between the highest and lowest group precisions."""
+    return _gap(precisions(y_true, y_pred, sensitive))
+
+
 def selection_rates(y_pred: np.ndarray, sensitive: np.ndarray) -> dict:
     """Compute the positive prediction rate (y_pred == 1) for each group."""
     rates = {}
