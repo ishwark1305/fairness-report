@@ -6,6 +6,8 @@ import pytest
 from fairness_report._metrics import (
     _gap,
     disparate_impact_ratio,
+    false_positive_rates,
+    fpr_gap,
     selection_rate_gap,
     selection_rates,
     tpr_gap,
@@ -132,5 +134,49 @@ def test_gap_ignores_nan_and_all_nan_returns_nan():
     assert _gap({"a": 0.2, "b": float("nan"), "c": 0.7}) == pytest.approx(0.5)
     assert math.isnan(_gap({"a": float("nan"), "b": float("nan")}))
     assert math.isnan(_gap({"a": 0.5, "b": float("nan")}))
+
+
+def test_fpr_hand_example():
+    y_true = np.array([1, 1, 0, 0, 1, 1, 1, 0])
+    y_pred = np.array([1, 0, 0, 1, 1, 1, 0, 0])
+    sensitive = np.array(["a"] * 4 + ["b"] * 4)
+
+    rates = false_positive_rates(y_true, y_pred, sensitive)
+    assert rates["a"] == pytest.approx(0.5)
+    assert rates["b"] == pytest.approx(0.0)
+    assert fpr_gap(y_true, y_pred, sensitive) == pytest.approx(0.5)
+
+
+def test_fpr_perfect_predictions():
+    y_true = np.array([1, 0, 1, 0, 1, 0])
+    y_pred = np.array([1, 0, 1, 0, 1, 0])
+    sensitive = np.array(["a", "a", "b", "b", "c", "c"])
+
+    rates = false_positive_rates(y_true, y_pred, sensitive)
+    assert rates == {"a": 0.0, "b": 0.0, "c": 0.0}
+    assert fpr_gap(y_true, y_pred, sensitive) == pytest.approx(0.0)
+
+
+def test_fpr_approves_everyone():
+    y_true = np.array([1, 0, 1, 0])
+    y_pred = np.array([1, 1, 1, 1])
+    sensitive = np.array(["a", "a", "b", "b"])
+
+    rates = false_positive_rates(y_true, y_pred, sensitive)
+    assert rates == {"a": 1.0, "b": 1.0}
+    assert fpr_gap(y_true, y_pred, sensitive) == pytest.approx(0.0)
+
+
+def test_fpr_one_group_no_negatives_two_groups():
+    # Group 'a' has 1/2 FPR; group 'b' has no actual negatives -> FPR is nan, gap is nan
+    y_true = np.array([0, 0, 1, 1])
+    y_pred = np.array([1, 0, 1, 0])
+    sensitive = np.array(["a", "a", "b", "b"])
+
+    rates = false_positive_rates(y_true, y_pred, sensitive)
+    assert rates["a"] == pytest.approx(0.5)
+    assert math.isnan(rates["b"])
+    assert math.isnan(fpr_gap(y_true, y_pred, sensitive))
+
 
 

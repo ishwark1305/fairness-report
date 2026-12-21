@@ -67,6 +67,27 @@ def tpr_gap(
     return _gap(true_positive_rates(y_true, y_pred, sensitive))
 
 
+def false_positive_rates(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    sensitive: np.ndarray,
+) -> dict:
+    """Compute the false positive rate P(y_pred == 1 | y_true == 0) for each group."""
+    # A false positive happens when the true label is negative (0) but the model
+    # incorrectly predicts positive (1). FPR is the fraction of actual negatives
+    # in each group that received a positive prediction.
+    return _rate_given(y_pred == 1, y_true == 0, sensitive)
+
+
+def fpr_gap(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    sensitive: np.ndarray,
+) -> float:
+    """Return the difference between the highest and lowest group false positive rates."""
+    return _gap(false_positive_rates(y_true, y_pred, sensitive))
+
+
 def selection_rates(y_pred: np.ndarray, sensitive: np.ndarray) -> dict:
     """Compute the positive prediction rate (y_pred == 1) for each group."""
     rates = {}
