@@ -49,6 +49,38 @@ def _interval(values: list, confidence: float) -> tuple:
     return float(low), float(high)
 
 
+def _summary_from_replicates(replicates: list, confidence: float) -> dict:
+    """Build intervals for each overall metric from bootstrap results."""
+    intervals = {}
+    for name in replicates[0]["summary"]:
+        # Gather this metric's value from every resampled dataset.
+        values = [replicate["summary"][name] for replicate in replicates]
+        low, high = _interval(values, confidence)
+        intervals[name] = {
+            "low": low,
+            "high": high,
+            "n_valid": sum(not math.isnan(value) for value in values),
+        }
+    return intervals
+
+
+def _by_group_from_replicates(replicates: list, confidence: float) -> dict:
+    """Build intervals for each metric and each group."""
+    intervals = {}
+    for metric_name, first_groups in replicates[0]["by_group"].items():
+        intervals[metric_name] = {}
+        for group in first_groups:
+            # Gather this group's rate from every resampled dataset.
+            values = [replicate["by_group"][metric_name][group] for replicate in replicates]
+            low, high = _interval(values, confidence)
+            intervals[metric_name][group] = {
+                "low": low,
+                "high": high,
+                "n_valid": sum(not math.isnan(value) for value in values),
+            }
+    return intervals
+
+
 def summary_intervals(
     y_true: np.ndarray,
     y_pred: np.ndarray,
@@ -64,16 +96,26 @@ def summary_intervals(
     replicates = bootstrap_replicates(
         y_true, y_pred, sensitive, n_boot, random_state=random_state
     )
-    names = replicates[0]["summary"].keys()
-    intervals = {}
+    return _summary_from_replicates(replicates, confidence)
 
-    for name in names:
-        values = [replicate["summary"][name] for replicate in replicates]
-        low, high = _interval(values, confidence)
-        intervals[name] = {
-            "low": low,
-            "high": high,
-            "n_valid": sum(not math.isnan(value) for value in values),
-        }
 
-    return intervals
+def bootstrap_intervals(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    sensitive: np.ndarray,
+    n_boot: int = 1000,
+    confidence: float = 0.95,
+    random_state=None,
+) -> dict:
+    """Return overall and per-group intervals from the same bootstrap samples."""
+    if not 0 < confidence < 1:
+        raise ValueError("confidence must be greater than 0 and less than 1.")
+
+    # Reuse one set of samples so overall and per-group intervals stay in sync.
+    replicates = bootstrap_replicates(
+        y_true, y_pred, sensitive, n_boot, random_state=random_state
+    )
+    return {
+        "summary": _summary_from_replicates(replicates, confidence),
+        "by_group": _by_group_from_replicates(replicates, confidence),
+    }
