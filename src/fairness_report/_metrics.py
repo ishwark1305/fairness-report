@@ -109,6 +109,38 @@ def precision_gap(
     return _gap(precisions(y_true, y_pred, sensitive))
 
 
+def compute_metrics(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    sensitive: np.ndarray,
+) -> dict:
+    """Compute all 5 summary fairness metrics and per-group rates.
+
+    Assumes inputs have already been validated as 1-D numpy arrays.
+    """
+    # Compute overall disparity metrics across groups for the summary section.
+    summary = {
+        "selection_rate_gap": selection_rate_gap(y_pred, sensitive),
+        "disparate_impact_ratio": disparate_impact_ratio(y_pred, sensitive),
+        "tpr_gap": tpr_gap(y_true, y_pred, sensitive),
+        "fpr_gap": fpr_gap(y_true, y_pred, sensitive),
+        "precision_gap": precision_gap(y_true, y_pred, sensitive),
+    }
+
+    # Compute the underlying per-group rates so callers can see which group is affected.
+    by_group = {
+        "selection_rate": selection_rates(y_pred, sensitive),
+        "tpr": true_positive_rates(y_true, y_pred, sensitive),
+        "fpr": false_positive_rates(y_true, y_pred, sensitive),
+        "precision": precisions(y_true, y_pred, sensitive),
+    }
+
+    return {
+        "summary": summary,
+        "by_group": by_group,
+    }
+
+
 def selection_rates(y_pred: np.ndarray, sensitive: np.ndarray) -> dict:
     """Compute the positive prediction rate (y_pred == 1) for each group."""
     rates = {}

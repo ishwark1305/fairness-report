@@ -5,6 +5,7 @@ import pytest
 
 from fairness_report._metrics import (
     _gap,
+    compute_metrics,
     disparate_impact_ratio,
     false_positive_rates,
     fpr_gap,
@@ -223,6 +224,37 @@ def test_precision_all_zero_predictions():
     assert math.isnan(rates["a"])
     assert math.isnan(rates["b"])
     assert math.isnan(precision_gap(y_true, y_pred, sensitive))
+
+
+def test_compute_metrics_hand_example_and_structure():
+    y_true = np.array([1, 1, 0, 0, 1, 1, 1, 0])
+    y_pred = np.array([1, 0, 0, 1, 1, 1, 0, 0])
+    sensitive = np.array(["a"] * 4 + ["b"] * 4)
+
+    result = compute_metrics(y_true, y_pred, sensitive)
+
+    assert set(result.keys()) == {"summary", "by_group"}
+    assert set(result["summary"].keys()) == {
+        "selection_rate_gap",
+        "disparate_impact_ratio",
+        "tpr_gap",
+        "fpr_gap",
+        "precision_gap",
+    }
+    assert set(result["by_group"].keys()) == {
+        "selection_rate",
+        "tpr",
+        "fpr",
+        "precision",
+    }
+
+    summary = result["summary"]
+    assert summary["selection_rate_gap"] == pytest.approx(0.0)
+    assert summary["disparate_impact_ratio"] == pytest.approx(1.0)
+    assert summary["tpr_gap"] == pytest.approx(1 / 6)
+    assert summary["fpr_gap"] == pytest.approx(0.5)
+    assert summary["precision_gap"] == pytest.approx(0.5)
+
 
 
 
