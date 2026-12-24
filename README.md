@@ -1,6 +1,10 @@
 # fairness-report
 
+[![tests](https://github.com/ishwark1305/fairness-report/actions/workflows/tests.yml/badge.svg)](https://github.com/ishwark1305/fairness-report/actions/workflows/tests.yml)
+
 A one-call fairness check for binary classifiers that reports how big the gaps between groups are and how much to trust each number. It gives students and beginners metric estimates, ranges, and small-sample warnings in one report.
+
+Status: early release (version 0.1.0). Requires Python 3.11 or newer; tested in CI on Python 3.11, 3.12, 3.13 and 3.14.
 
 ## Install
 
