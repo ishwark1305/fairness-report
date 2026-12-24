@@ -1,8 +1,10 @@
 # fairness-report
 
-A one-call fairness check for binary classifiers that reports how big the gaps between groups are and how much to trust each number. Many existing tools give numbers without saying how reliable they are. They are often built for experts, which can make them hard for students and beginners to use.
+A one-call fairness check for binary classifiers that reports how big the gaps between groups are and how much to trust each number. It gives students and beginners metric estimates, ranges, and small-sample warnings in one report.
 
 ## Install
+
+After the project is published on PyPI, install it with:
 
 ```bash
 pip install fairness-report
@@ -55,6 +57,12 @@ True positive rate (of people who truly were positive, how many did the model ca
 
 Using the same `random_state` makes the bootstrap ranges reproducible.
 
+## Worked example
+
+The full [notebook](https://github.com/ishwark1305/fairness-report/blob/main/examples/ilpd_fairness_audit.ipynb) trains a simple model on the Indian Liver Patient Dataset (583 patient records from north-east Andhra Pradesh, India; CC BY 4.0), audits its predictions by gender, and walks through reading the report. This is a teaching demo, not a clinical tool.
+
+Dataset credit: Ramana, B. & Venkateswarlu, N. (2022). ILPD (Indian Liver Patient Dataset) [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5D02C
+
 ## What it measures
 
 - **Selection rate:** how often the model predicts yes in each group, along with the selection rate gap and disparate impact ratio.
@@ -66,9 +74,9 @@ Each rate is computed per group and summarised as a gap (highest group minus low
 
 ## How reliable are the numbers?
 
-- Every number comes with a plausible range from a bootstrap that resamples inside each group.
-- Small-sample warnings mark fewer than 10 cases as very unreliable and fewer than 30 cases as needing caution. These cutoffs are rules of thumb, not guarantees.
-- The cases counted differ by metric. For the true positive rate, the count is people whose true outcome was positive, not everyone in the group.
+- Defined metric estimates come with a plausible range from a bootstrap that resamples inside each group.
+- A count of zero is reported as undefined. Counts from 1 to 9 are marked as very unreliable, and counts from 10 to 29 should be read with caution. These cutoffs are rules of thumb, not guarantees.
+- The cases counted differ by metric: selection rate counts everyone in the group; true positive rate counts people whose true outcome was positive; false positive rate counts people whose true outcome was negative; and precision counts people the model predicted as positive.
 
 ## Input requirements
 
@@ -98,7 +106,7 @@ The returned `Report` offers:
 - This package covers binary classification on tabular data and hard 0/1 predictions only.
 - It checks one sensitive attribute at a time, not combinations of attributes.
 - The audit compares predictions with the labels you give it. It cannot tell whether those labels or the data are themselves flawed.
-- A gap is never negative, so noise alone makes it positive. A gap above zero is not proof of unequal treatment.
+- A gap is never negative. Random variation can make it higher than zero even when the group rates are equal; a gap above zero is not proof of unequal treatment.
 - The different measures can disagree with each other.
 - Results depend on your threshold.
 - It does not include drift checks, plots, or mitigation.
@@ -106,7 +114,7 @@ The returned `Report` offers:
 
 ## How it relates to Fairlearn
 
-The five numbers were checked against Fairlearn on random data; see `tests/test_vs_fairlearn.py`. Fairlearn offers mitigation, more metrics, and plots. This package focuses on a plain-language report with uncertainty for beginners.
+The five numbers were checked against Fairlearn on random data; see `tests/test_vs_fairlearn.py`. This package presents those measures in a plain-language report with uncertainty for beginners.
 
 ## Development
 
