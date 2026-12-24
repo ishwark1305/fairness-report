@@ -20,6 +20,9 @@ dev = [
     "fairlearn",
     "scikit-learn",
     "pytest-cov",
+    "ipykernel",
+    "nbconvert",
+    "nbformat",
 ]
 
 [tool.hatch.build.targets.wheel]
