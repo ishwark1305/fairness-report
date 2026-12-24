@@ -4,6 +4,7 @@ import re
 import numpy as np
 
 from fairness_report import Report, audit
+from fairness_report._render import READING_GUIDE_BULLETS
 
 
 def _hand_report(ratio=0.76, nan_values=False):
@@ -147,3 +148,37 @@ def test_generated_markdown_does_not_use_banned_words():
     banned = ("significant", "biased", "unfair", "discriminat")
 
     assert all(not any(word in output for word in banned) for output in outputs)
+
+
+def test_reading_guide_is_last_and_present_verbatim_in_hand_and_audit_reports():
+    rng = np.random.default_rng(0)
+    sensitive = rng.choice(["a", "b"], size=2000)
+    y_true = rng.integers(0, 2, size=2000)
+    y_pred = rng.integers(0, 2, size=2000)
+    reports = [
+        _hand_report(),
+        audit(y_true, y_pred, sensitive, n_boot=200, random_state=0),
+    ]
+    section_headings = (
+        "## Selection rate (how often the model says \"yes\")",
+        "## True positive rate (of people who truly were positive, how many did the model catch?)",
+        "## False positive rate (of people who truly were negative, how many did the model wrongly flag?)",
+        "## Precision (when the model says \"yes\", how often is it right?)",
+    )
+
+    for report in reports:
+        markdown = report.to_markdown()
+        heading_position = markdown.index("## How to read this report")
+        assert all(markdown.index(heading) < heading_position for heading in section_headings)
+        assert all(bullet in markdown for bullet in READING_GUIDE_BULLETS)
+        assert markdown.strip().endswith(READING_GUIDE_BULLETS[-1])
+
+
+def test_reading_guide_is_plain_text_without_markdown_markers():
+    text = _hand_report().to_text()
+
+    assert "How to read this report" in text
+    assert "#" not in text
+    assert "**" not in text
+    assert "A gap is never negative." in text
+    assert "These measures can disagree." in text
