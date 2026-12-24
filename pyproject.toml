@@ -19,6 +19,7 @@ dev = [
     "pytest",
     "fairlearn",
     "scikit-learn",
+    "pytest-cov",
 ]
 
 [tool.hatch.build.targets.wheel]

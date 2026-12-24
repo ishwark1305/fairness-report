@@ -53,6 +53,11 @@ def test_length_mismatch():
         validate_inputs([0, 1, 0], [0, 1, 0, 1], ["A", "B"])
 
 
+def test_two_dimensional_input_raises_clear_error():
+    with pytest.raises(ValueError, match=r"y_true must be a 1-D array.*2-D"):
+        validate_inputs([[0, 1], [0, 1]], [0, 1, 0, 1], ["A", "A", "B", "B"])
+
+
 def test_empty_input():
     with pytest.raises(ValueError, match="empty"):
         validate_inputs([], [], [])

@@ -5,3 +5,6 @@ dist/
 build/
 .pytest_cache/
 .ipynb_checkpoints/
+.coverage
+htmlcov/
+coverage.xml

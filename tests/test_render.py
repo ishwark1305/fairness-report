@@ -109,6 +109,19 @@ def test_nan_estimates_have_plain_explanations_and_never_print_nan_or_inf():
     assert re.search(r"\bnan\b|\binf\b", markdown, flags=re.IGNORECASE) is None
 
 
+def test_finite_estimates_with_missing_intervals_use_plain_fallbacks():
+    report = _hand_report()
+    report.metrics["by_group"]["selection_rate"]["a"]["low"] = float("nan")
+    report.metrics["summary"]["tpr_gap"]["high"] = float("nan")
+    report.metrics["summary"]["disparate_impact_ratio"]["low"] = float("nan")
+
+    markdown = report.to_markdown()
+
+    assert "Group 'a': 60% (plausible range could not be computed)" in markdown
+    assert "Gap between groups: 12 percentage points (plausible range could not be computed)." in markdown
+    assert "Disparate impact ratio: 0.76 (plausible range could not be computed)." in markdown
+
+
 def test_plain_text_removes_markdown_markers_and_keeps_group_bullets():
     text = _hand_report().to_text()
 
