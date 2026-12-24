@@ -4,10 +4,10 @@ A one-call fairness check for binary classifiers that reports how big the gaps b
 
 ## Install
 
-After the project is published on PyPI, install it with:
+This package is not published on PyPI; install it from GitHub.
 
 ```bash
-pip install fairness-report
+pip install git+https://github.com/ishwark1305/fairness-report.git
 ```
 
 For development:
