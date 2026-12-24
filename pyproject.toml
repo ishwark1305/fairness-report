@@ -1,14 +1,18 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
 name = "fairness-report"
-version = "0.0.1"
+dynamic = ["version"]
 description = "Plain-language fairness audits with confidence intervals for binary classifiers."
 readme = "README.md"
-requires-python = ">=3.9"
-license = { text = "MIT" }
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Ishwar" }]
+keywords = ["fairness", "machine-learning", "bias", "audit", "bootstrap", "confidence-intervals", "responsible-ai"]
+classifiers = ["Development Status :: 3 - Alpha", "Intended Audience :: Education", "Intended Audience :: Science/Research", "Programming Language :: Python :: 3", "Programming Language :: Python :: 3.11", "Programming Language :: Python :: 3.12", "Programming Language :: Python :: 3.13", "Programming Language :: Python :: 3.14", "Topic :: Scientific/Engineering :: Artificial Intelligence"]
 dependencies = [
     "numpy",
     "pandas",
@@ -25,5 +29,16 @@ dev = [
     "nbformat",
 ]
 
+[project.urls]
+Homepage = "https://github.com/ishwark1305/fairness-report"
+Repository = "https://github.com/ishwark1305/fairness-report"
+Issues = "https://github.com/ishwark1305/fairness-report/issues"
+
+[tool.hatch.version]
+path = "src/fairness_report/__init__.py"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/fairness_report"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md", "LICENSE", "pyproject.toml"]

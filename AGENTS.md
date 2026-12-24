@@ -5,8 +5,8 @@ FIVE METRICS (all in src/fairness_report/_metrics.py)
 selection rate gap, disparate impact ratio (min rate / max rate, nan if nobody selected), TPR gap, FPR gap, precision gap. Gap = max minus min across groups. A rate whose denominator is 0 is float("nan"); _gap ignores nan values and returns nan if fewer than 2 remain. compute_metrics() returns {"summary": {...five numbers...}, "by_group": {...per-group rates...}} and does no validation itself; audit() will call validate_inputs (src/fairness_report/_validation.py) once at the top.
 
 CURRENT STATE
-Days 1-3 are done (validation, five metrics, Fairlearn comparison test, stratified bootstrap intervals for summary and per-group values, small-sample warnings, audit() and Report). Repo is on GitHub (public), branch main, remote origin. Windows machine, Python 3.14 venv in .venv.
-Remaining plan: Day 4 plain-language report (to_text, to_markdown) and more tests; Day 5 README and notebook; Day 6 PyPI publishing; Day 7 demo video and polish.
+Days 1-5 are done (including report, tests, coverage, README, example notebook). Day 6 is in progress (packaging, CI matrix, TestPyPI then PyPI). Repo is on GitHub (public), branch main, remote origin. Windows machine, Python 3.14 venv in .venv.
+Remaining: Day 7 demo video and polish.
 
 WORKING RULES
 - Do ONLY the task I give you in each prompt, one step at a time. Stop when it is done.
